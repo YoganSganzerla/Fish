@@ -464,9 +464,25 @@ def export_plots(df: pd.DataFrame, daily: pd.DataFrame, cfg: Config, out: Path) 
     import matplotlib.pyplot as plt
     plt.style.use("seaborn-v0_8-whitegrid")
     plt.rcParams.update({"font.size":10, "axes.spines.top":False, "axes.spines.right":False})
-    colors = {"blue":"#1864ab","green":"#2d8a53","orange":"#db7c21","red":"#c9343f"}
-    fig,ax = plt.subplots(3,1,figsize=(11,9),sharex=True,layout="constrained")
+    colors = {"blue":"#1864ab","green":"#2d8a53","orange":"#db7c21","red":"#c9343f",
+              "temperature":"#8549a6"}
+
+    def plot_daily_temperature(axis, *, feeding_reference=False):
+        """Mesma entrada térmica média diária utilizada no crescimento."""
+        axis.plot(d,daily.temperatura_media_C,color=colors["temperature"],lw=1.8,
+                  label="Temperatura média diária da água")
+        if feeding_reference:
+            axis.axhline(29.0,color=colors["temperature"],ls=":",lw=1.2,alpha=.7,
+                         label="29 °C (ótimo da equação de ração)")
+        axis.set_ylabel("Água (°C)")
+        axis.legend(loc="upper center",ncol=2,fontsize=9,framealpha=1)
+
     d = daily.dia_cultivo
+    fig,ax = plt.subplots(4,1,figsize=(11,11),sharex=True,layout="constrained",
+                          gridspec_kw={"height_ratios":[1,1.35,1.1,1.1]})
+    plot_daily_temperature(ax[0],feeding_reference=True)
+    # Os três painéis de resposta continuam usando os mesmos resultados.
+    ax = ax[1:]
     ax[0].plot(d,daily.biomassa_fim_kg/1000,color=colors["green"],label="Biomassa")
     right=ax[0].twinx()
     # A taxa de um dia completo é contínua; o corte de abate não é parte
@@ -498,8 +514,11 @@ def export_plots(df: pd.DataFrame, daily: pd.DataFrame, cfg: Config, out: Path) 
 
     # Três dias completos: inicial, meio do lote e último.
     days=sorted(set([1, int(daily.dia_cultivo.iloc[len(daily)//2]), int(daily.dia_cultivo.iloc[-1])]))
-    fig,axes=plt.subplots(len(days),1,figsize=(11,3.3*len(days)),layout="constrained",squeeze=False)
-    for day,(ax,) in zip(days,axes):
+    fig,axes=plt.subplots(2*len(days),1,figsize=(11,4.7*len(days)),
+                          layout="constrained",sharex=True,squeeze=False,
+                          gridspec_kw={"height_ratios":[2.3,1]*len(days)})
+    for idx_day,day in enumerate(days):
+        ax,ax_temp=axes[2*idx_day:2*idx_day+2,0]
         sub=df[df.dia_cultivo==day]
         t=np.arange(len(sub)+1)*cfg.step_minutes/60
         ax.plot(t,np.r_[sub.od_inicio_mg_L.iloc[0],sub.od_mg_L],color=colors["blue"],label="OD")
@@ -509,15 +528,28 @@ def export_plots(df: pd.DataFrame, daily: pd.DataFrame, cfg: Config, out: Path) 
         ax2.step(t,np.r_[sub.aeradores_ligados,sub.aeradores_ligados.iloc[-1]],where="post",color=colors["green"],label="Aeradores")
         ax2.set_ylim(0,max(1,cfg.aerators)*1.05);ax2.set_ylabel("Aeradores (un.)")
         for idx, row in enumerate(sub.itertuples()):
-            if row.radiacao_W_m2<=0: ax.axvspan(t[idx],t[idx+1],color="#26364a",alpha=.035,lw=0)
+            if row.radiacao_W_m2<=0:
+                for panel in (ax,ax_temp):
+                    panel.axvspan(t[idx],t[idx+1],color="#26364a",alpha=.035,lw=0)
         ax.set_xlim(0,24);ax.set_xticks(np.arange(0,25,3));ax.set_ylabel("OD (mg/L)")
         ax.set_title(f"Dia {day} | biomassa {sub.biomassa_kg.iloc[0]/1000:.1f} t | {sub.racao_kg.sum():.0f} kg ração",loc="left")
         handles=ax.lines+ax2.lines;ax.legend(handles,[l.get_label() for l in handles],ncol=4,loc="upper left",fontsize=8)
+        # Temperatura em cada início de passo, o mesmo instante usado por OD.
+        ax_temp.step(t,np.r_[sub.temperatura_C,sub.temperatura_C.iloc[-1]],
+                     where="post",color=colors["temperature"],lw=1.6,
+                     label="Temperatura da água")
+        ax_temp.set_ylabel("Água (°C)")
+        ax_temp.set_xlim(0,24)
+        ax_temp.set_xticks(np.arange(0,25,3))
+        ax_temp.legend(loc="upper left",fontsize=8)
+        ax_temp.tick_params(axis="x",labelbottom=True)
     axes[-1,0].set_xlabel("Hora do dia (ciclo térmico sintético)")
     fig.suptitle("Operação diurna e noturna — simulação não validada",fontweight="bold")
     fig.savefig(out/"02_perfis_diarios.png",dpi=150);plt.close(fig)
 
-    fig,ax=plt.subplots(2,1,figsize=(11,7),sharex=True,layout="constrained")
+    fig,ax=plt.subplots(3,1,figsize=(11,9),sharex=True,layout="constrained")
+    plot_daily_temperature(ax[0])
+    ax=ax[1:]
     ax[0].stackplot(d,daily.aerador_horas_luz,daily.aerador_horas_sem_luz,
                    labels=["Com radiação solar","Sem radiação solar"],colors=["#f7bd61","#345b87"],alpha=.9)
     ax[0].set_ylabel("Aerador-horas/dia");ax[0].legend(loc="upper left")
@@ -530,7 +562,9 @@ def export_plots(df: pd.DataFrame, daily: pd.DataFrame, cfg: Config, out: Path) 
     fluxes=["fotossintese_kg","reaeracao_kg","aeracao_mecanica_kg","troca_agua_kg",
             "respiracao_peixes_kg","respiracao_agua_kg","demanda_sedimento_kg","oxidacao_residuos_kg"]
     f=df.groupby("dia_cultivo")[fluxes].sum()
-    fig,ax=plt.subplots(2,1,figsize=(11,8),sharex=True,layout="constrained")
+    fig,ax=plt.subplots(3,1,figsize=(11,10),sharex=True,layout="constrained")
+    plot_daily_temperature(ax[0])
+    ax=ax[1:]
     labels=["Fotossíntese","Reaeração natural","Aeradores","Troca d'água","Peixes","Coluna d'água","Sedimento","Resíduos de ração"]
     for i,(col,label) in enumerate(zip(fluxes,labels)):
         axis=ax[0 if i<4 else 1];axis.plot(f.index,f[col],label=label)

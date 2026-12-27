@@ -18,3 +18,7 @@ python -m unittest discover -s tests -p test_dissolved_oxygen.py
 ```
 
 O modelo é uma simulação não validada e não é autorização de operação de aeradores. Não usa InfluxDB, API de IA nem equipamentos reais. O cálculo de crescimento/ração é provisório: será tratado em módulo posterior. Dashboard e validação de campo adiados conforme orientação do usuário.
+
+## Padrão obrigatório dos gráficos
+
+Sempre que a temperatura da água influenciar uma variável simulada, mostrar também a temperatura correspondente, com unidade (°C) e eixo temporal alinhado aos resultados. Nos gráficos diários, usar a média diária do modelo térmico; nos perfis intradiários, usar a temperatura do mesmo passo de simulação. Em curvas paramétricas com temperatura fixa (ex.: alimentação a 29 °C), explicitar essa condição na legenda/eixo, sem inserir uma série temporal desconectada. Não alterar valores simulados ou equações para fins de visualização. Aplicar este padrão também aos próximos módulos.
