@@ -44,3 +44,23 @@ pH e qualidade de entrada são hipóteses; renovação de referência 10%/dia.
 A execução acoplada contabiliza a nitrificação no balanço de oxigênio; a
 execução OD sem módulo N mantém os resultados anteriores. A simulação de
 crescimento nominal não é uma previsão de sobrevivência sob estresse químico.
+
+## Revisão de partida (primeiros 30 dias — NÃO VALIDADO)
+
+O consumo integral da ração (0% de sobras) passa a ser o padrão do módulo N;
+digestibilidade continua sendo uma hipótese de 85%. A referência V1 publicada
+permanece histórica, com 2% de sobras; `run_nitrogen_scenarios.py` reproduz
+explicitamente essa configuração antiga.
+
+- [Hipóteses, equações, resultados e limitações dos 30 dias](docs/nitrogenio_inicio_30dias.md).
+- [Comparação dos sete cenários](outputs/nitrogenio/inicio_30dias/).
+- Maturação AOB/NOB independente, crescimento do fitoplâncton dependente de
+  estoque inicial/luz/N e desnitrificação dependente de estoque sedimentar.
+- Nitrificação acoplada ao OD; novas interações fitoplâncton–OD–pH–alcalinidade
+  dependem dos próximos módulos. Sem alterar o térmico ou recalcular a referência
+  de 431 dias.
+
+```sh
+python run_nitrogen_startup.py
+python -m unittest discover -s tests -v
+```

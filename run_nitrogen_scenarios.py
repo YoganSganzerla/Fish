@@ -56,7 +56,7 @@ def export_scenarios(results,out):
 
 def main():
     cfg=Config()
-    p=NitrogenConfig()
+    p=replace(NitrogenConfig(),uneaten_fraction=.02)  # reproduzir referência histórica V1
     thermal=load_thermal(ROOT/"resultados_digital_twin.csv")
     out=ROOT/"outputs/nitrogenio"
     reference=out/"referencia"

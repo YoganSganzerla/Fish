@@ -20,7 +20,7 @@ class NitrogenConfig:
     protein_switch_g: float = 60.
     body_protein: float = .16
     digestibility: float = .85
-    uneaten_fraction: float = .02
+    uneaten_fraction: float = 0.  # usuário: consumo integral da ração
     excretion_peak_h_25: float = 6.
     initial_tan_mg_N_L: float = 0.
     initial_no2_mg_N_L: float = 0.
@@ -127,6 +127,17 @@ class NitrogenBalance:
         if coupled and not math.isclose(self.cfg.exchange_fraction_day,cfg.daily_exchange_fraction):
             raise ValueError("Renovação diferente é apenas sensibilidade N isolada; térmico e OD fixos")
 
+    def _algal_uptake(self, s, qt, light, h):
+        # V1: assimilação empírica opcional, independente de estoque.
+        return {k:loss(s[k],self.cfg.algae_uptake_day_25*qt*light/24,h) for k in ("tan","no3")}
+
+    def _denit_factor(self, s):
+        return 1.
+
+    def _nitrifier_activity(self, s, temp, oxygen, pf, tf, h):
+        # V1: capacidade efetiva constante.
+        return 1.,1.
+
     def prepare(self, feed, gain, weight, temp, oxygen, solar, h):
         if self.pending is not None:
             raise RuntimeError("Finalize o passo anterior")
@@ -177,21 +188,22 @@ class NitrogenBalance:
         s["sedimento"]+=alg_loss-alg_return
         # Assimilação natural opcional: proxy sem modelo dinâmico de luz/P.
         light=solar/(solar+p.algae_light_half_w_m2)
-        uptake={k:loss(s[k],p.algae_uptake_day_25*qt*light/24,h) for k in ("tan","no3")}
+        uptake=self._algal_uptake(s,qt,light,h)
         for k,x in uptake.items():
             s[k]-=x
             s["algas"]+=x
         # Perdas gasosas opcionais naturais, sem remoção forçada.
-        denit=loss(s["no3"],p.denitrification_day_25*qt/24,h)
+        denit=loss(s["no3"],p.denitrification_day_25*qt*self._denit_factor(s)/24,h)
         vol=loss(s["tan"],p.volatilization_nh3_day*nh3_fraction(temp,p.ph)/24,h)
         s["no3"]-=denit
         s["tan"]-=vol
         # pH: forma empírica contínua (ótimo 7,5–8,0), hipótese.
         pf=math.exp(-(max(7.5-p.ph,p.ph-8.,0.)/.8)**2)
         tf=p.nitrification_q10**((temp-25)/10)
-        r1=min(s["tan"],h*nitrogen_rate(s["tan"],self.scale,p.aob_k_day_25,
+        aob,nob=self._nitrifier_activity(s,temp,oxygen,pf,tf,h)
+        r1=min(s["tan"],h*nitrogen_rate(s["tan"],self.scale,p.aob_k_day_25*aob,
                     p.aob_substrate_half_mg_N_L,oxygen,p.aob_oxygen_half_mg_L,tf,pf))
-        r2=min(s["no2"],h*nitrogen_rate(s["no2"],self.scale,p.nob_k_day_25,
+        r2=min(s["no2"],h*nitrogen_rate(s["no2"],self.scale,p.nob_k_day_25*nob,
                     p.nob_substrate_half_mg_N_L,oxygen,p.nob_oxygen_half_mg_L,tf,pf))
         demand=STOICH1*r1+STOICH2*r2
         flux=dict(n_racao_kg=nfeed,n_retido_peixes_kg=retained,n_nao_ingerido_kg=uneaten,

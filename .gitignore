@@ -16,3 +16,4 @@ outputs/oxigenio/execucao/
 # Séries extensas e execuções locais do módulo nitrogenado
 outputs/nitrogenio/**/serie_nitrogenio.csv
 outputs/nitrogenio/execucao/
+outputs/nitrogenio/inicio_30dias/serie_30d_*.csv

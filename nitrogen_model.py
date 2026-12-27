@@ -68,10 +68,10 @@ def nitrogen_summary(df,daily,cfg,ncfg,mode,balance):
     return out
 
 
-def run(thermal,cfg,ncfg,mode="acoplado"):
+def run(thermal,cfg,ncfg,mode="acoplado",*,balance_cls=NitrogenBalance):
     if mode not in ("acoplado","isolado"):
         raise ValueError("Modo inválido")
-    balance=NitrogenBalance(ncfg,cfg.volume_m3)
+    balance=balance_cls(ncfg,cfg.volume_m3)
     df,daily=simulate(thermal,cfg,nitrogen=balance,coupled=(mode=="acoplado"))
     daily=daily_nitrogen(df,daily,cfg)
     return df,daily,nitrogen_summary(df,daily,cfg,ncfg,mode,balance)

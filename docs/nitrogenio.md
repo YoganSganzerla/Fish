@@ -1,5 +1,7 @@
 # Compostos nitrogenados V1 — NÃO VALIDADO
 
+> Documento histórico da V1 publicada (2% de sobras). O padrão executável atual é 0% de sobras, por decisão do usuário; os resultados V1 preservados mantêm 2%, e o comando de cenários V1 usa esse valor explicitamente. A extensão de partida está documentada em [Revisão dos primeiros 30 dias](nitrogenio_inicio_30dias.md).
+
 ## Escopo e relação com OD
 
 Tanque homogêneo de 150 × 16 × 2 m (4.800 m³), 72.000 tilápias-do-Nilo de 30 g até 1.000 g, 26 aeradores de pás duplas, 2 cv, SAE proxy 2,2 kg O₂/kWh, renovação de 10% do volume/dia (20 m³/h); dados confirmados pelo usuário. A água é uma única camada; os estoques orgânicos, metabólicos e de sedimento são compartimentos de massa, não camadas térmicas. O CSV térmico original (SHA Git a63f61deaa8e3f5a8b4776766b4b8d3e3a182e5a) é somente lido, com a mesma interpolação e calendário sintético da V1.1 do OD. Nenhuma alteração na lei de crescimento, ração, FCR ou parâmetros/equações térmicos. A referência V1.1 permanece na branch feature/oxigenio-dissolvido, commit 8bc75d3c9725b31f1cf6600896c7ebaffef91271.
