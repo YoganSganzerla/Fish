@@ -64,3 +64,17 @@ explicitamente essa configuração antiga.
 python run_nitrogen_startup.py
 python -m unittest discover -s tests -v
 ```
+
+
+## pH V1 — visualização e thresholds (NÃO VALIDADO)
+
+- [Gráfico do ciclo completo](outputs/ph/v1/01_ph_ciclo.png) e [demais gráficos](outputs/ph/v1/).
+- [Padrão obrigatório de thresholds, fontes, unidades e limitações](docs/plot_thresholds.md).
+- `plot_thresholds.py`: função de plotagem compartilhada. `ph_plots.py`: replotagem dos resultados simulados existentes, sem recalcular o modelo. Arquivos CSV.GZ na pasta de saída contêm somente as colunas de visualização, não dados de campo.
+
+```sh
+pip install -r requirements-oxygen.txt
+python ph_plots.py
+```
+
+As faixas e referências não mudam as equações, os coeficientes ou as séries simuladas. Indicar limites apenas quando fundamentados, distinguindo referência de literatura e meta operacional, e preservar o eixo temporal da temperatura. Validação depende de medições reais futuras.
