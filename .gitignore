@@ -1,0 +1,10 @@
+# Arquivos temporários Python e editores
+__pycache__/
+*.py[cod]
+*.swp
+*.swo
+*.log
+.venv/
+.env
+.env.*
+!.env.example
