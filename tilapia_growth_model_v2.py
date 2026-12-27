@@ -152,24 +152,52 @@ def water_quality_factor(
     )
 
 
+# As três transições são centradas nos limiares da parametrização original.
+# A largura simétrica em log(peso), fator sqrt(2), é uma hipótese de
+# engenharia: preserva patamares e evita queda de kg/dia a T constante
+# com os coeficientes originais. Não foi ajustada a medições.
+_FEED_THRESHOLDS_G = np.array([100.0, 300.0, 700.0])
+_FEED_TRANSITION_FACTOR = np.sqrt(2.0)
+
+
+def _smooth_positive_by_weight(weight_g, values):
+    """Blendas C1 entre os patamares originais, em log(peso).
+
+    Cada transição vai de w*/sqrt(2) a w*sqrt(2). h(u)=3u²−2u³,
+    x=ln(w), valor=exp((1−h)*ln(v0)+h*ln(v1)).
+    Aceita escalar ou array; fora das transições, a taxa é constante.
+    """
+    w = np.asarray(weight_g, dtype=float)
+    v = np.asarray(values, dtype=float)
+    if np.any(~np.isfinite(w)) or np.any(w <= 0):
+        raise ValueError("Peso dos peixes deve ser finito e positivo.")
+    if v.shape != (4,) or np.any(~np.isfinite(v)) or np.any(v <= 0):
+        raise ValueError("Quatro taxas/FCR finitos e positivos são necessários.")
+    x = np.log(w)
+    width = np.log(_FEED_TRANSITION_FACTOR)
+    result = np.full_like(w, np.log(v[0]), dtype=float)
+    for i, threshold in enumerate(_FEED_THRESHOLDS_G):
+        u = np.clip((x-np.log(threshold)+width)/(2*width), 0.0, 1.0)
+        h = u*u*(3.0-2.0*u)
+        result += h*(np.log(v[i+1])-np.log(v[i]))
+    result = np.exp(result)
+    return float(result) if w.ndim == 0 else result
+
+
 def feed_rate(weight_g, cfg):
-    if weight_g < 100:
-        return cfg.feed_rate_small
-    if weight_g < 300:
-        return cfg.feed_rate_medium
-    if weight_g < 700:
-        return cfg.feed_rate_large
-    return cfg.feed_rate_harvest
+    """Fração diária de ração/peso vivo antes da correção térmica."""
+    return _smooth_positive_by_weight(weight_g, (
+        cfg.feed_rate_small, cfg.feed_rate_medium, cfg.feed_rate_large,
+        cfg.feed_rate_harvest,
+    ))
 
 
 def fcr_value(weight_g, cfg):
-    if weight_g < 100:
-        return cfg.fcr_small
-    if weight_g < 300:
-        return cfg.fcr_medium
-    if weight_g < 700:
-        return cfg.fcr_large
-    return cfg.fcr_harvest
+    """Conversão alimentar base, contínua em função do peso."""
+    return _smooth_positive_by_weight(weight_g, (
+        cfg.fcr_small, cfg.fcr_medium, cfg.fcr_large, cfg.fcr_harvest,
+    ))
+
 
 def temperature_feed_factor(T):
     """
@@ -214,10 +242,7 @@ def estimated_daily_feed(
     Quantidade de ração ingerida por dia.
     """
 
-    feed_rates = np.array([
-        feed_rate(w, cfg)
-        for w in weights_g
-    ])
+    feed_rates = feed_rate(weights_g, cfg)
 
     thermal_factor = (
         temperature_feed_factor(
@@ -423,10 +448,7 @@ class TilapiaDigitalTwinV21:
                 self.cfg
             )
 
-            base_fcr_values = np.array([
-                fcr_value(w, self.cfg)
-                for w in alive_weights
-            ])
+            base_fcr_values = fcr_value(alive_weights, self.cfg)
 
             real_fcr_values = (
                 temperature_corrected_fcr(

@@ -1,9 +1,10 @@
 # Fish
 Digital twin de um tanque de piscicultura em Palotina/PR.
 
-## Oxigênio dissolvido (V1 — NÃO VALIDADO)
+## Oxigênio dissolvido (V1.1 — NÃO VALIDADO)
 - Modelo térmico original: `thermal_tank_model_v2.py` (preservado).
 - Modelo OD homogêneo e agenda de aeração: `dissolved_oxygen_model.py`.
+- Ração e FCR contínuos em função do peso: `tilapia_growth_model_v2.py`.
 - Comparação de cenários: `run_oxygen_scenarios.py`.
 - [Equações, parâmetros, fontes e limitações](docs/oxigenio.md).
 - [Resultados de referência](outputs/oxigenio/referencia/) e [comparação de cenários](outputs/oxigenio/cenarios/).

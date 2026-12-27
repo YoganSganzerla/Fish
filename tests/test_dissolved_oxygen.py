@@ -11,6 +11,8 @@ from dissolved_oxygen_model import (
     summarize, thermal_at,
 )
 
+from tilapia_growth_model_v2 import ModelConfig, feed_rate, fcr_value
+
 ROOT=Path(__file__).resolve().parents[1]
 CFG=Config()
 
@@ -103,6 +105,40 @@ class TestOxygen(unittest.TestCase):
         self.assertGreater(fixed.racao_kg.sum(),0)
         wrap=thermal_at(thermal[["T_media_C"]].to_numpy(),8760)[0]
         self.assertEqual(wrap,thermal.T_media_C.iloc[0])
+
+    def test_continuous_feed_and_fcr(self):
+        gc=ModelConfig()
+        anchors=np.array([30.,180.,450.,1000.])
+        np.testing.assert_allclose(feed_rate(anchors,gc),[.035,.025,.018,.012])
+        np.testing.assert_allclose(fcr_value(anchors,gc),[1.20,1.35,1.55,1.70])
+        midpoints=np.array([100.,300.,700.])
+        np.testing.assert_allclose(feed_rate(midpoints,gc),
+                                   np.sqrt(np.array([.035,.025,.018])*np.array([.025,.018,.012])))
+        transition_edges=np.r_[midpoints/np.sqrt(2),midpoints*np.sqrt(2)]
+        for w in np.r_[midpoints,transition_edges]:
+            for fn in (feed_rate,fcr_value):
+                self.assertLess(abs(fn(w-1e-5,gc)-fn(w+1e-5,gc)),1e-6)
+                self.assertAlmostEqual((fn(w,gc)-fn(w-0.01,gc))/.01,
+                                       (fn(w+0.01,gc)-fn(w,gc))/.01,places=5)
+        weights=np.linspace(30,1000,9701)
+        rates=feed_rate(weights,gc)
+        self.assertTrue((np.diff(rates)<=1e-12).all())
+        self.assertTrue((np.diff(fcr_value(weights,gc))>=-1e-12).all())
+        # Com 72.000 peixes e temperatura constante, ração absoluta não cai.
+        self.assertTrue((np.diff(weights*rates)>=0).all())
+        self.assertAlmostEqual(feed_rate(250,gc),feed_rate(np.array([250.]),gc)[0])
+
+    def test_final_day_feed_cap_is_explicit(self):
+        thermal=load_thermal(ROOT/"resultados_digital_twin.csv")
+        cfg=replace(CFG,initial_weight_g=999.,max_days=2)
+        df,daily=simulate(thermal,cfg)
+        self.assertEqual(len(daily),1)
+        last=daily.iloc[-1]
+        self.assertEqual(last.peso_fim_g,1000)
+        self.assertGreater(last.racao_referencia_kg_dia,last.racao_fornecida_kg)
+        self.assertAlmostEqual(last.racao_referencia_kg_dia-last.racao_prevista_kg,last.ajuste_abate_kg)
+        self.assertAlmostEqual(df.racao_kg.sum(),last.racao_fornecida_kg)
+        self.assertLess(df.residuo_balanco_kg.abs().max(),1e-10)
 
     def test_guardrails(self):
         with self.assertRaises(ValueError): replace(CFG,depth_m=3).validate()

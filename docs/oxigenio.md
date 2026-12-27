@@ -1,4 +1,4 @@
-# Módulo de oxigênio dissolvido (OD) — V1
+# Módulo de oxigênio dissolvido (OD) — V1.1
 **Estado: NÃO VALIDADO. Simulação de engenharia, sem controle de hardware.**
 
 ## Escopo e proveniência
@@ -23,14 +23,57 @@ As unidades internas são kg O₂, kg O₂/h, m³ e horas. C = OD em mg/L = g/m�
 | Respiração de fundo | Rw=V/1000*0.06*1.8^((T−25)/10) | Taxa **hipotética** em mg/L/h na referência 25°C; Q10=1.8 selecionado dentro da faixa 1.5–2 de Boyd (1973) [9] |
 | Sedimentos | Rs=area/24000*1.5*1.8^((T−25)/10) | 1.5 g O₂/m²/dia a 25°C, **hipótese** dentro da faixa medida 0.39–3.39 em outros viveiros FAO [10]. Q10 proxy da respiração |
 | Resíduos da ração | L+=(ração*0.20); demanda potencial=L*(1−exp(−0.35*Q10*dt/24))/dt; L-=consumo real | Pool de carga orgânica em kg O₂ equivalente, **rendimento residual 0.20 kg O₂/kg ração e decaimento 0.35/dia a 25°C são hipóteses**, não FOD total de Boyd. FOD inclui respiração, matéria orgânica e nitrificação [11]; aplicar FOD integral junto à respiração dos peixes contaria demanda duas vezes. Nitrificação explícita será integrada no módulo nitrogenado; não há balanço de N nesta versão. Não se simula sedimentação/exportação de L separadamente |
-| Ração / crescimento provisório | F=B*feed_rate(W)*temperature_feed_factor(T_diária); ganho=(ração/FCR(T))*density_factor | Chamadas às funções existentes em `tilapia_growth_model_v2.py`, sem editá-las. Frações 3,5/2,5/1,8/1,2% da biomassa/dia, cortes de 100/300/700g; fator exp(-((T−29)/4.5)^2); FCR base 1.20/1.35/1.55/1.70 +0.01*(29−T)^2. Coeficientes herdados NÃO validados pelo usuário; mortalidade omitida, todos iguais, qualidade da água diferente de OD não considerada. Ração repartida às 08,13,18h conforme exemplo existente em simulate_sensors_v2.py. Projeção nominal mesmo sob OD baixo para revelar insuficiência, opcionalmente suspender ração em OD baixo via `--limitar-racao`. No teste fixo de 72 t, peso mantido e ração calculada sem limite de ganho; não é regime de manutenção comprovado. |
+| Ração / crescimento provisório | F=B*feed_rate(W)*temperature_feed_factor(T_diária); ganho=(ração/FCR(T))*density_factor | Chamadas às funções de `tilapia_growth_model_v2.py`, atualizadas somente para continuidade da taxa por peso e do FCR. Frações originais 3,5/2,5/1,8/1,2% da biomassa/dia agora ligadas por transições contínuas (veja abaixo); fator exp(-((T−29)/4.5)^2); FCR base 1.20/1.35/1.55/1.70 interpolado pela mesma regra +0.01*(29−T)^2. Coeficientes herdados NÃO validados pelo usuário; mortalidade omitida, todos iguais, qualidade da água diferente de OD não considerada. Ração repartida às 08,13,18h conforme exemplo existente em simulate_sensors_v2.py. Projeção nominal mesmo sob OD baixo para revelar insuficiência, opcionalmente suspender ração em OD baixo via `--limitar-racao`. No teste fixo de 72 t, peso mantido e ração calculada sem limite de ganho; não é regime de manutenção comprovado. |
 
 ### Equipamentos
-[Aerador de Pás Duplo Trevisan](https://www.trevisan.ind.br/produtos/aquicultura/aerador-de-pas-duplo-trevisan) indicado pelo usuário. Não foi possível confirmar a ficha de desempenho/SOTR do fabricante: não atribuímos SAE 2.2 ao modelo Trevisan. Boyd [6] reporta faixa 1.1–3.0 kg O₂/kWh, média 2.2 para aeradores elétricos de pás. Usamos a média multiplicada pela potência nominal DE EIXO (2 cv × 0.73549875 = 1.471 kW), como **proxy conservadora de SOTR** 3.236 kg O₂/h/equipamento em condição padrão; não é ensaio do produto nem SAE elétrica medida. Alpha=0.94, média de viveiros de Shelton & Boyd conforme relatado em [12], não medição local. Rendimento elétrico de 85% é **hipótese** (não fator de potência e não comprovado); potência absorvida estimada 1.731 kW/unidade e 45.0 kW para 26 ligados. Potência nominal total de eixo 38.25 kW. Energia é estimativa e não inclui alimentadores, bombas, partida, perdas de transmissão externas ou custo.
+[Aerador de Pás Duplo Trevisan](https://www.trevisan.ind.br/produtos/aquicultura/aerador-de-pas-duplo-trevisan) indicado pelo usuário. Não foi possível confirmar a ficha de desempenho/SOTR do fabricante: não atribuímos SAE 2.2 ao modelo Trevisan. Boyd [6] reporta faixa 1.1–3.0 kg O₂/kWh, média 2.2 para aeradores elétricos de pás. O usuário aprovou 2.2 kg O₂/kWh como proxy central, não como dado Trevisan medido. Usamos a média multiplicada pela potência nominal DE EIXO (2 cv × 0.73549875 = 1.471 kW), como **proxy conservadora de SOTR** 3.236 kg O₂/h/equipamento em condição padrão; não é ensaio do produto nem SAE elétrica medida. Alpha=0.94, média de viveiros de Shelton & Boyd conforme relatado em [12], não medição local. Rendimento elétrico de 85% é **hipótese** (não fator de potência e não comprovado); potência absorvida estimada 1.731 kW/unidade e 45.0 kW para 26 ligados. Potência nominal total de eixo 38.25 kW. Energia é estimativa e não inclui alimentadores, bombas, partida, perdas de transmissão externas ou custo.
 
 ### Integração e controller virtual
 dC/dt = a − k*C, em que k = k_n + n*k_m + Q/V. Os termos constantes têm os fluxos de saturação, entrada, fotosíntese e demandas. A solução analítica exata a coeficientes constantes em cada intervalo evita instabilidade dos termos de transferência. A previsão usa horizonte de 30min (hipótese de projeto). A cada 15min, testa inteiros entre 0 e a quantidade disponível e seleciona o mínimo que projeta OD >= 5 mg/L. Se não bastar, usa todos disponíveis e sinaliza insuficiência. Histerese de 0,15 mg/L para redução de estágio. Pode atuar durante o dia ou a noite; fotossíntese reduz necessidade sem forçar desligamento por horário. Não há atribuição física de unidades, intertravamentos, alternância por horas de motor, controle de partida ou confirmação por sensores; somente quantidade, início, fim e duração de cada janela. Não conecte ao PLC.
 Limiares 5 mg/L (meta/alerta) e 3 mg/L (alerta crítico de cenário) são escolhas preliminares informadas pela revisão [13], não limites de segurança certificados. O controlador usa apenas a projeção do modelo. Tempo em alerta conta intervalos tocando o limiar, aproximação conservadora com resolução de 15min. Déficit de demanda = oxigênio que não pode ser oxidado/respirado quando C chega a zero; o algoritmo conserva massa em vez de cortar valores negativos ocultamente. O resíduo numérico é reportado. C pode superar Cs; a reaeração/aeração então removem oxigênio em vez de aplicar teto artificial.
+
+## V1.1 — continuidade da alimentação e do FCR
+
+A V1 aplicava uma taxa constante em cada faixa e trocava abruptamente aos
+100, 300 e 700 g. A correção altera a lei usada pelo crescimento e consumo
+de O₂, não os pontos do gráfico a posteriori. As quatro taxas de alimentação
+e quatro FCR originais permanecem os patamares da curva. Uma transição
+contínua de primeira derivada (C1) é centrada em cada limiar w*=100, 300,
+700 g. Tomamos a faixa w*/√2 a w*√2 (70,7–141,4 g; 212,1–424,3 g;
+495,0–989,9 g). Esta largura é uma **hipótese matemática de engenharia**,
+não referência biológica ou ajuste de dados. Foi escolhida de forma que
+a ração absoluta W*r(W) não diminua com o peso a temperatura e população
+constantes usando as taxas originais. A transição em log(peso) evita dar
+a mesma largura em gramas para juvenis e adultos:
+
+- u = clip((ln(W/w*) + ln(√2))/(2 ln(√2)), 0, 1)
+- h = 3u² − 2u³
+- r(W) = exp((1−h) ln(r_anterior) + h ln(r_seguinte))
+
+A mesma interpolação positiva é aplicada ao FCR base. Fora das três
+regiões de transição os patamares são inalterados. A curva térmica,
+o fator gaussiano de alimentação e a correção térmica do FCR não foram
+alterados. Portanto, a ração total pode subir ou descer gradualmente
+durante o cultivo conforme a temperatura influencie o apetite.
+
+O último dia mantém o limite de ração idealizado necessário para atingir
+1.000 g, sem ultrapassar o alvo. O CSV distingue:
+- `racao_referencia_kg_dia`: ração equivalente para um dia completo,
+  antes do corte de abate;
+- `racao_prevista_kg`: ração programada após eventual redução de abate;
+- `racao_fornecida_kg`: ração de fato aplicada na simulação, incluindo
+  eventual restrição por OD baixo;
+- `ajuste_abate_kg`: diferença entre a referência e a quantidade programada.
+
+O gráfico de ciclo mostra a referência contínua e destaca com um ponto
+a quantidade fornecida no dia final, se houver corte. O balanço de OD e o
+acumulado de ração utilizam a quantidade fornecida, nunca a taxa ilustrativa.
+As curvas de alimentação e FCR V1/V1.1 podem ser comparadas em
+`05_curvas_alimentacao.png`. Os CSVs e imagens históricos do crescimento isolado V2.1 não foram
+regenerados nesta etapa; os resultados atualizados são os do módulo OD.
+O modelo permanece provisório e não validado;
+a mudança modifica os resultados de crescimento, consumo de ração e
+aeração, que devem ser recalculados por toda a duração do ciclo.
 
 ## Execução
 Python 3.10+ com NumPy, pandas e Matplotlib. Testado em Python 3.12.16; bibliotecas 2.3.5, 2.2.3 e 3.10.8, respectivamente.
@@ -45,7 +88,7 @@ python run_oxygen_scenarios.py
 python -m unittest discover -s tests -p test_dissolved_oxygen.py -v
 ```
 
-As saídas incluem série de 15 min, resumo diário, agenda compactada de acionamentos com quantidade/duração e energia, parâmetros efetivamente executados, diagnóstico JSON e quatro PNGs. **Os horários do cenário não são datas operacionais reais.** As séries densas são geradas localmente, não versionadas por padrão. O CSV de agenda e o resumo diário de referência são versionados, juntamente com os gráficos e comparação de cenários. 
+As saídas incluem série de 15 min, resumo diário, agenda compactada de acionamentos com quantidade/duração e energia, parâmetros efetivamente executados, diagnóstico JSON e cinco PNGs. **Os horários do cenário não são datas operacionais reais.** As séries densas são geradas localmente, não versionadas por padrão. O CSV de agenda e o resumo diário de referência são versionados, juntamente com os gráficos e comparação de cenários. 
 Campos `aerador_horas` = quantidade × duração; por exemplo, 10 aeradores por 2 h = 20 aerador-horas. Luz vs sem luz usa radiação >0 no CSV (não horário fixo).
 
 ## Validação e limites

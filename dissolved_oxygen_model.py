@@ -324,7 +324,10 @@ def simulate(thermal: pd.DataFrame, config: Config) -> tuple[pd.DataFrame, pd.Da
         biomass = config.fish_count*weight/1000
         # Projeção homogênea: funções da V2.1 existentes e FCR térmico.
         # Sem mortalidade ou estresse de outras variáveis nesta etapa.
-        daily_feed = biomass*feed_rate(weight,growth_cfg)*temperature_feed_factor(daily_temp)
+        feed_fraction_base = feed_rate(weight,growth_cfg)
+        temp_factor = temperature_feed_factor(daily_temp)
+        daily_feed_reference = biomass*feed_fraction_base*temp_factor
+        daily_feed = daily_feed_reference
         fcr = float(temperature_corrected_fcr(fcr_value(weight,growth_cfg), daily_temp))
         # Não oferecer ração além da necessária para atingir o peso alvo nesta
         # projeção idealizada; crescimento diário limitado ao alvo.
@@ -388,7 +391,12 @@ def simulate(thermal: pd.DataFrame, config: Config) -> tuple[pd.DataFrame, pd.Da
         day_rows.append(dict(dia_cultivo=day+1, data=start+pd.Timedelta(days=day),
                              temperatura_media_C=daily_temp, peso_inicio_g=weight, peso_fim_g=new_weight,
                              biomassa_inicio_kg=biomass, biomassa_fim_kg=new_weight*config.fish_count/1000,
-                             racao_prevista_kg=daily_feed, racao_fornecida_kg=feed_given, FCR_provisorio=fcr))
+                             taxa_racao_base_pct=100*feed_fraction_base,
+                             fator_termico_racao=temp_factor,
+                             racao_referencia_kg_dia=daily_feed_reference,
+                             racao_prevista_kg=daily_feed, racao_fornecida_kg=feed_given,
+                             ajuste_abate_kg=max(0.,daily_feed_reference-daily_feed),
+                             FCR_provisorio=fcr))
         weight = new_weight
         if not config.fixed_biomass and weight >= config.target_weight_g-1e-8:
             break
@@ -461,7 +469,17 @@ def export_plots(df: pd.DataFrame, daily: pd.DataFrame, cfg: Config, out: Path) 
     d = daily.dia_cultivo
     ax[0].plot(d,daily.biomassa_fim_kg/1000,color=colors["green"],label="Biomassa")
     right=ax[0].twinx()
-    right.plot(d,daily.racao_fornecida_kg,color=colors["orange"],alpha=.9,label="Ração")
+    # A taxa de um dia completo é contínua; o corte de abate não é parte
+    # dessa curva. A ração fornecida permanece no CSV e no balanço de OD.
+    right.plot(d,daily.racao_referencia_kg_dia,color=colors["orange"],alpha=.9,
+               label="Ração de referência (dia completo)")
+    if (daily.racao_prevista_kg-daily.racao_fornecida_kg>1e-8).any():
+        right.plot(d,daily.racao_fornecida_kg,color=colors["red"],ls="--",
+                   alpha=.8,label="Ração fornecida")
+    last=daily.iloc[-1]
+    if last.ajuste_abate_kg>1e-8:
+        right.plot(last.dia_cultivo,last.racao_fornecida_kg,marker="o",ms=6,
+                   color=colors["red"],ls="None",label="Fornecida no dia de abate")
     ax[0].set_ylabel("Biomassa (t)");right.set_ylabel("Ração (kg/dia)")
     lines=ax[0].lines+right.lines
     ax[0].legend(lines,[l.get_label() for l in lines],loc="upper left")
@@ -521,6 +539,32 @@ def export_plots(df: pd.DataFrame, daily: pd.DataFrame, cfg: Config, out: Path) 
     for axis in ax: axis.legend(ncol=2,loc="upper left")
     fig.suptitle("Balanço de oxigênio por processo — simulação não validada",fontweight="bold")
     fig.savefig(out/"04_balanco_oxigenio.png",dpi=150);plt.close(fig)
+
+    # Comparação da parametrização anterior em degraus com a nova lei
+    # contínua, SEM alterar ou alisar os resultados gráficos a posteriori.
+    gc=ModelConfig()
+    weights=np.linspace(30,1000,971)
+    old_feed=np.select([weights<100,weights<300,weights<700],
+                       [gc.feed_rate_small,gc.feed_rate_medium,gc.feed_rate_large],
+                       default=gc.feed_rate_harvest)
+    old_fcr=np.select([weights<100,weights<300,weights<700],
+                      [gc.fcr_small,gc.fcr_medium,gc.fcr_large],default=gc.fcr_harvest)
+    new_feed=feed_rate(weights,gc)
+    new_fcr=fcr_value(weights,gc)
+    fig,ax=plt.subplots(3,1,figsize=(10,8.5),sharex=True,layout="constrained")
+    pairs=[(old_feed*100,new_feed*100,"Ração (% biomassa/dia)"),
+           (cfg.fish_count*weights/1000*old_feed,cfg.fish_count*weights/1000*new_feed,
+            "Ração do lote (kg/dia) — 29 °C"),
+           (old_fcr,new_fcr,"FCR base (kg/kg)")]
+    for axis,(old,new,lab) in zip(ax,pairs):
+        axis.step(weights,old,where="post",color="#8c96a0",ls="--",label="V1: degraus")
+        axis.plot(weights,new,color=colors["orange"],lw=2,label="V1.1: contínua")
+        for w in (100,300,700): axis.axvline(w,color="#c4cbd0",lw=.8,ls=":")
+        axis.set_ylabel(lab)
+    ax[0].legend(loc="upper right",ncol=2)
+    ax[-1].set_xlabel("Peso individual (g)")
+    fig.suptitle("Lei de alimentação e conversão alimentar — NÃO VALIDADO",fontweight="bold")
+    fig.savefig(out/"05_curvas_alimentacao.png",dpi=150);plt.close(fig)
 
 
 def compare_measurements(df: pd.DataFrame, path: Path) -> dict:
