@@ -12,3 +12,7 @@ __pycache__/
 # Séries extensas e execuções locais do módulo OD
 outputs/oxigenio/**/serie_od*.csv
 outputs/oxigenio/execucao/
+
+# Séries extensas e execuções locais do módulo nitrogenado
+outputs/nitrogenio/**/serie_nitrogenio.csv
+outputs/nitrogenio/execucao/

@@ -22,3 +22,25 @@ O modelo é uma simulação não validada e não é autorização de operação 
 ## Padrão obrigatório dos gráficos
 
 Sempre que a temperatura da água influenciar uma variável simulada, mostrar também a temperatura correspondente, com unidade (°C) e eixo temporal alinhado aos resultados. Nos gráficos diários, usar a média diária do modelo térmico; nos perfis intradiários, usar a temperatura do mesmo passo de simulação. Em curvas paramétricas com temperatura fixa (ex.: alimentação a 29 °C), explicitar essa condição na legenda/eixo, sem inserir uma série temporal desconectada. Não alterar valores simulados ou equações para fins de visualização. Aplicar este padrão também aos próximos módulos.
+
+## Compostos nitrogenados (V1 — NÃO VALIDADO)
+
+- Balanço conservativo por compartimentos: `nitrogen_balance.py`.
+- Execução isolada/acoplada, importação CSV e gráficos: `nitrogen_model.py`.
+- Sensibilidades de pH, renovação e processos naturais: `run_nitrogen_scenarios.py`.
+- [Equações, coeficientes, fontes e limitações](docs/nitrogenio.md).
+- [Referência](outputs/nitrogenio/referencia/) e [cenários](outputs/nitrogenio/cenarios/).
+- Configuração: `config/nitrogenio_exemplo.json`; cabeçalho de medições: `config/nitrogenio_medicoes_template.csv`.
+
+```sh
+python nitrogen_model.py
+python nitrogen_model.py --modo isolado --ph 8 --output outputs/nitrogenio/execucao/ph8
+python run_nitrogen_scenarios.py
+python -m unittest discover -s tests -v
+```
+
+Não atribui ao viveiro filtros, tratamento químico ou remoção forçada de N.
+pH e qualidade de entrada são hipóteses; renovação de referência 10%/dia.
+A execução acoplada contabiliza a nitrificação no balanço de oxigênio; a
+execução OD sem módulo N mantém os resultados anteriores. A simulação de
+crescimento nominal não é uma previsão de sobrevivência sob estresse químico.

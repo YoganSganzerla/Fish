@@ -199,6 +199,7 @@ class Rates:
     water_demand_kg_h: float
     sediment_demand_kg_h: float
     waste_demand_kg_h: float
+    nitrification_kg_h: float = 0.0  # extensão opcional; V1.1 intacta sem N
 
 
 def affine_step(c0: float, a: float, k: float, h: float) -> tuple[float, float]:
@@ -212,6 +213,8 @@ def affine_step(c0: float, a: float, k: float, h: float) -> tuple[float, float]:
 
 def coefficients(r: Rates, n: int, v: float) -> tuple[float, float, float]:
     demand = r.fish_demand_kg_h + r.water_demand_kg_h + r.sediment_demand_kg_h + r.waste_demand_kg_h
+    if r.nitrification_kg_h:
+        demand += r.nitrification_kg_h
     kg_to_conc = 1000/v
     k = r.natural_k + n*r.mechanical_k_unit + r.flow_k
     a = ((r.production_kg_h-demand)*kg_to_conc
@@ -269,6 +272,8 @@ def integrate_oxygen(c0: float, r: Rates, n: int, v: float, h: float) -> dict[st
         "demanda_sedimento_kg": r.sediment_demand_kg_h*h*frac,
         "oxidacao_residuos_kg": r.waste_demand_kg_h*h*frac,
     }
+    if r.nitrification_kg_h:
+        sinks['nitrificacao_o2_kg'] = r.nitrification_kg_h*h*frac
     residual = delta - (production+natural+mechanical+water-sum(sinks.values()))
     return dict(od_mg_L=c1, od_min_intervalo_mg_L=min(c0,c1),
                 od_max_intervalo_mg_L=max(c0,c1),
@@ -303,8 +308,10 @@ def thermal_at(values: np.ndarray, hour: float) -> np.ndarray:
     return values[base]*(1-f)+values[(base+1)%len(values)]*f
 
 
-def simulate(thermal: pd.DataFrame, config: Config) -> tuple[pd.DataFrame, pd.DataFrame]:
+def simulate(thermal: pd.DataFrame, config: Config, *, nitrogen=None, coupled=True) -> tuple[pd.DataFrame, pd.DataFrame]:
     config.validate()
+    if nitrogen is not None:
+        nitrogen.check_oxygen_config(config, coupled)
     h = config.step_minutes/60
     n_step_day = 1440//config.step_minutes
     v = config.volume_m3
@@ -360,12 +367,25 @@ def simulate(thermal: pd.DataFrame, config: Config) -> tuple[pd.DataFrame, pd.Da
                       mechanical_k_h(config,temp), config.flow_m3_h/v,
                       photo*v/1000, fish, config.respiration_water_mg_L_h_25*q10_factor*v/1000,
                       config.sediment_g_m2_day_25*q10_factor*config.area_m2/24000, waste_potential)
+            if nitrogen is not None:
+                # A retenção de N é distribuída por evento da ração. A soma
+                # coincide com o ganho diário V1.1 (sem mortalidade).
+                gain = 0. if config.fixed_biomass else supplied/fcr*density
+                potential = nitrogen.prepare(supplied, gain, weight, temp, c, solar, h)
+                if coupled:
+                    r = replace(r, nitrification_kg_h=potential/h)
             outage = (config.outage_start_day >= 0 and
                       config.outage_start_day*24 <= elapsed_h <
                       config.outage_start_day*24+config.outage_duration_hours)
             available = config.aerators-config.outage_units if outage else config.aerators
             n = choose_aerators(config,r,c,prev,available)
             result = integrate_oxygen(c,r,n,v,h)
+            if nitrogen is not None:
+                # O N oxidado é limitado pela fração efetivamente atendida de
+                # O2, não somente pela demanda potencial. Diagnóstico isolado
+                # não altera OD nem escolhe aeradores adicionais.
+                actual = result.get("nitrificacao_o2_kg", 0.) if coupled else potential
+                result.update(nitrogen.finish(actual, coupled))
             c_before = c
             c = result["od_mg_L"]
             pool = max(0.,pool-result["oxidacao_residuos_kg"])
