@@ -78,3 +78,7 @@ python ph_plots.py
 ```
 
 As faixas e referências não mudam as equações, os coeficientes ou as séries simuladas. Indicar limites apenas quando fundamentados, distinguindo referência de literatura e meta operacional, e preservar o eixo temporal da temperatura. Validação depende de medições reais futuras.
+
+## Premissa construtiva permanente — geomembrana
+
+Os tanques reais que o Fish Digital Twin deve representar são impermeabilizados por geomembrana. Portanto, a água não está em contato direto com o solo natural do fundo ou das paredes. Não incluir troca química direta água–solo, dissolução de minerais do terreno ou infiltração pelo fundo/paredes na condição nominal de geomembrana íntegra. A geomembrana não elimina o acúmulo de resíduos orgânicos (fezes e matéria orgânica), biofilme ou sedimento depositado sobre o revestimento; esses processos de respiração, mineralização e desnitrificação continuam relevantes. Carbonatos dissolvidos na água de abastecimento ou provenientes de manejo registrado também continuam relevantes. A V1 do pH já não inclui interação mineral explícita com o solo; os parâmetros sedimentares e de renovação dos modelos existentes deverão ser verificados com dados de campo para esse tipo de tanque. Este registro não altera os códigos, coeficientes ou resultados já simulados.
