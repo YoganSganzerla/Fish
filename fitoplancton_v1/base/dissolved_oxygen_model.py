@@ -110,8 +110,8 @@ class Config:
         for k in ("fish_count", "aerators", "outage_units", "max_days", "start_day", "step_minutes"):
             if not isinstance(getattr(self, k), int) or isinstance(getattr(self, k), bool):
                 raise ValueError(f"{k} deve ser inteiro")
-        if not (0 <= self.aerators <= 26 and 0 <= self.outage_units <= self.aerators):
-            raise ValueError("Disponibilidade de equipamentos deve estar entre 0 e 26.")
+        if not (0 <= self.aerators <= 28 and 0 <= self.outage_units <= self.aerators):
+            raise ValueError("Disponibilidade de equipamentos deve estar entre 0 e 28 (cenário autorizado).")
         if not (0 < self.fish_count <= 72_000 and 0 < self.initial_weight_g <= self.target_weight_g <= 1000 and (self.fixed_biomass or self.initial_weight_g < self.target_weight_g)):
             raise ValueError("Lote/pesos fora do intervalo de cenário aprovado.")
         if not (0 <= self.start_day < 365 and 1 <= self.max_days <= 1500):

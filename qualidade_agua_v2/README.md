@@ -39,3 +39,16 @@ python qualidade_agua_v2/comparar_campo_qualidade.py --medicoes medicoes.csv --s
 No cenário de luz média, NH3 atingiu 0,141489 mg/L; NO2 1,186795 mg/L; NO3-N 28,299112 mg/L; pH 7,19505–8,13907; OD mínimo 4,703796 mg/L. Assim, os nitrogenados ainda ultrapassam a triagem; não é correto concluir que o tanque real reproduz esses valores ou que a população morrerá. Não foi feita calibração artificial. Próximo passo: medir concentrações da água de entrada/saída, alcalinidade, clorofila-a, fósforo, cloreto, carga de sólidos/retirada de lodo, atividade de nitrificação/desnitrificação, e comparar a dinâmica com ração, biomassa, renovação e OD. O balanço de fluxos de todo o ciclo permite distinguir transferência interna (nitrificação e assimilação) de saída definitiva (renovação e desnitrificação).
 
 Referência de química: US EPA, [Ammonia](https://www.epa.gov/caddis/ammonia), efeito de pH e temperatura sobre a fração NH3.
+
+## Sensibilidade — 26 × 28 aeradores
+
+Cenário adicional solicitado: 28 unidades de 2 cv (26 continua cenário padrão e referência). Somente a capacidade instalada foi variada; a validação admite até 28. A lógica de acionamento por demanda, parâmetros de transferência por unidade, renovação, térmico, lote, cinética e limites de triagem são idênticos. Comparação para quatro cenários de fitoplâncton, cada um com datas, 41.376 intervalos, temperatura, peso e ração idênticos (verificados campo a campo pelo comparador).
+
+```sh
+# Gera as duas séries completas; a pasta da referência não é substituída pelo cenário 28.
+python qualidade_agua_v2/executar.py --termico resultados_digital_twin.csv --workers 4
+python qualidade_agua_v2/executar.py --termico resultados_digital_twin.csv --aeradores 28 --workers 4
+python qualidade_agua_v2/comparar_aeradores.py
+```
+
+[Comparativo interativo e arquivos de resumo](../outputs/qualidade_agua/v2/aeradores_28/): mínimos/médias/máximos para ambos os cenários, 15 min no principal e diário nos quatro cenários. Potência elétrica estimada instalada passa de 45,00 para 48,46 kW (7,69%). No cenário luz média: mínimo OD 4,703796 → 4,866471 mg/L; intervalos sinalizados OD < 5 mg/L 962 → 443,25 h; energia simulada 176.002,26 → 179.648,60 kWh (+2,07%); capacidade insuficiente na previsão do controlador 941,50 → 430,75 h; 1.207,75 h com mais de 26 unidades acionadas. NH3 máximo 0,141489 → 0,141948 mg/L; TAN máximo 8,641506 → 8,461571 mg N/L; NO2 máximo 1,186795 → 1,184847 mg/L; NO3-N máximo 28,299112 → 28,422567 mg N/L. A diferença de NH3 é consistente com o ligeiro aumento da fração não ionizada (incluindo remoção de CO2 por aeradores, hipótese não calibrada), apesar da menor TAN. Nitrogenados continuam fora da triagem; aumento de OD não equivale a remoção de N. A modelagem não prevê mortalidade nem valida desempenho de equipamentos reais. Energia é proxy (SAE/eficiência presumidos), não medição. O painel compara a referência de 26 com o cenário de 28, sem alterar a referência antiga; exporta séries arredondadas. Horas de capacidade insuficiente são intervalos sinalizados pela previsão de 30 minutos, não duração observada de déficit; horas OD < 5 igualmente contam intervalos sinalizados. 
