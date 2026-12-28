@@ -105,3 +105,10 @@ Referências para as limitações: https://ask.ifas.ufl.edu/publication/FA002 (c
 - [Gráfico interativo OD (HTML)](outputs/oxigenio/interativo/index.html): baixe e abra no navegador; a versão do repositório requer internet para carregar Plotly.js.
 - [Documentação, rastreabilidade e regeneração](visualizacao/od_README.md).
 - Cenário nominal isolado, sem nitrificação acoplada; 431 dias, 41.376 intervalos de 15 minutos. Média e extremos diários, limites de 5 e 3 mg/L, períodos com/sem luz, painel opcional dos aeradores, datas sintéticas e exportação CSV/PNG. Nenhum modelo ou resultado original foi alterado.
+
+## Digital Twin de fitoplâncton e clorofila-a V1 — NÃO VALIDADO
+
+- [Gráfico interativo](outputs/fitoplancton/v1/index.html) (baixe e abra no navegador; Plotly.js pela CDN).
+- [Modelo, dados e documentação](fitoplancton_v1/README.md), [indicadores diários](outputs/fitoplancton/v1/indicadores_diarios.csv), [comparação dos quatro cenários](outputs/fitoplancton/v1/comparacao_cenarios.csv).
+- Estado algal conservativo de N, clorofila e biomassa C estimadas, atenuação da luz na coluna, água de entrada com/sem algas; acoplamento N–OD–pH da referência PH V1, sem duplicar fotossíntese. Simulações de 431 dias, 15 min, sem calibração com dados reais.
+- Cópia versionada das dependências da referência em `fitoplancton_v1/base/`, sem sobrescrever modelos anteriores. Template de medições reais e comparador de calibração/validação incluídos; não se presume sobrevivência nem se ajustam taxas para forçar concentrações adequadas.
