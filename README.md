@@ -99,3 +99,9 @@ Referências para as limitações: https://ask.ifas.ufl.edu/publication/FA002 (c
 - [Documentação e regeneração](visualizacao/README.md).
 - Média diária, zoom, períodos, dados horários, faixa de referência de 26–32 °C e exportação CSV/PNG. A fonte continua sendo `resultados_digital_twin.csv`, sem recalcular o modelo e sem exibir perfis por profundidade não validados.
 - Dia 1 corresponde a 31/12/2028, início do ciclo térmico sintético existente no CSV; não representa a data atual nem uma data real de cultivo.
+
+## Visualização interativa — oxigênio dissolvido (OD)
+
+- [Gráfico interativo OD (HTML)](outputs/oxigenio/interativo/index.html): baixe e abra no navegador; a versão do repositório requer internet para carregar Plotly.js.
+- [Documentação, rastreabilidade e regeneração](visualizacao/od_README.md).
+- Cenário nominal isolado, sem nitrificação acoplada; 431 dias, 41.376 intervalos de 15 minutos. Média e extremos diários, limites de 5 e 3 mg/L, períodos com/sem luz, painel opcional dos aeradores, datas sintéticas e exportação CSV/PNG. Nenhum modelo ou resultado original foi alterado.
