@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fish · Temperatura da água</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7f9;--panel:#fff;--ink:#172d40;--muted:#607487;--line:#dce5eb;--blue:#126a96;--blue-soft:#e8f3f8;--green:#458364;--green-soft:#e6f4eb;--amber:#9a651c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1220px;margin:0 auto;padding:32px 32px 22px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.brand{font-size:12px;letter-spacing:.08em;font-weight:650;color:var(--blue);text-transform:uppercase;margin-bottom:4px}
+h1{font-size:clamp(25px,3.8vw,35px);line-height:1.16;font-weight:620;letter-spacing:-.03em;margin:0 0 7px}
+.subtitle{margin:0;color:var(--muted);font-size:13px}
+.status{background:#fff7e9;color:#875910;border:1px solid #efdfbe;border-radius:20px;padding:5px 11px;font-size:12px;white-space:nowrap;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 14px #18394a07;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:17px 24px;border-bottom:1px solid var(--line);gap:20px}
+.stat:not(:first-child){border-left:1px solid var(--line);padding-left:23px}
+.stat label{color:var(--muted);font-size:12px;display:block;margin:0 0 3px}
+.val{font-variant-numeric:tabular-nums;font-size:clamp(24px,3.1vw,33px);font-weight:620;line-height:1.2;letter-spacing:-.04em}
+.unit{font-size:15px;letter-spacing:0;font-weight:500;color:var(--muted);margin-left:3px}
+.toolbar{padding:15px 24px 6px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.segments{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px;background:#f8fafb}
+button,select,input{font:inherit}
+button,select,input[type="number"]{border:1px solid var(--line);background:white;border-radius:7px;color:var(--ink);min-height:34px;padding:6px 10px}
+button{cursor:pointer;transition:background .12s,border .12s;white-space:nowrap}
+button:hover:not(:disabled){background:var(--blue-soft)}
+button[aria-pressed="true"]{color:var(--blue);background:var(--blue-soft);font-weight:650;border-color:#cddfe9}
+.segments button{min-height:30px;border:1px solid transparent;background:transparent;padding:4px 11px;border-radius:5px;color:var(--muted)}
+.segments button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 3px #18394a13;border-color:#dde7ed}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #0b82b7;outline-offset:3px}
+button:disabled,input:disabled{opacity:.42;cursor:not-allowed}
+.daybox{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}
+.daybox input{width:63px;font-variant-numeric:tabular-nums;font-size:13px;padding:5px 7px}
+.arrow{font-size:16px;padding:3px 9px;min-width:32px}
+#windowText{font-size:12px;color:var(--muted);padding:0 24px;margin-top:1px}
+.chart-shell{position:relative;padding:0 12px}
+#chart{width:100%;height:clamp(390px,56vh,590px)}
+.legend-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:0 24px 13px;color:var(--muted);font-size:12px}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:15px}
+.key{display:inline-flex;align-items:center;gap:6px}
+.key-line{width:19px;height:3px;background:var(--blue);border-radius:3px}
+.key-band{width:15px;height:11px;background:var(--green-soft);border:1px solid #b5d3c0;border-radius:3px}
+.comparison{border-top:1px solid var(--line);display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:13px 24px}
+.comparison .compare-label{color:var(--muted);font-size:12px}
+.comparison label{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:var(--ink)}
+.comparison input{accent-color:var(--blue);width:15px;height:15px;margin:0}
+.swatch{width:15px;height:3px;border-radius:2px;display:inline-block}
+.spacer{flex:1}
+.download{display:flex;gap:7px;align-items:center}
+.download button{font-size:12px;min-height:31px;padding:4px 9px}
+.foot{font-size:11.5px;color:var(--muted);line-height:1.55;padding:12px 2px 0}
+.foot a{color:var(--blue);text-underline-offset:2px}
+#error{color:#8f2f25;background:#fff0eb;padding:14px;display:none}
+#chart .modebar{top:0!important}
+@media(max-width:720px){
+ main{padding:17px 12px 16px}
+ header{gap:7px;flex-wrap:wrap;margin-bottom:14px}
+ .status{margin-top:0;font-size:10px;padding:4px 8px}
+ .stats{padding:13px 13px;gap:10px}
+ .stat:not(:first-child){padding-left:10px}
+ .stat label{font-size:10px}
+ .unit{font-size:12px}
+ .toolbar{padding:12px 12px 4px;gap:9px}
+ .controls{gap:7px}
+ .segments button{padding:4px 8px;font-size:12px}
+ #windowText{padding:0 13px}
+ .chart-shell{padding:0 1px}
+ #chart{height:390px}
+ .legend-row{padding:0 13px 11px;gap:6px}
+ .legend{gap:10px;font-size:11px}
+ .hint{display:none}
+ .comparison{padding:11px 13px;gap:11px}
+ .comparison .compare-label{display:none}
+ .spacer{display:none}
+ .download{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+@@PLOTLY@@
+</head>
+<body>
+<main>
+<header>
+ <div><div class="brand">Fish · Digital Twin</div><h1>Temperatura da água</h1><p class="subtitle">Ciclo térmico nominal de 365 dias · tanque de 4.800 m³</p></div>
+ <div class="status">Simulação não validada</div>
+</header>
+<section class="card" aria-label="Gráfico interativo de temperatura">
+ <div class="stats" aria-live="polite">
+  <div class="stat"><label>Mínima horária</label><span id="min" class="val">—</span><span class="unit">°C</span></div>
+  <div class="stat"><label>Média do período</label><span id="mean" class="val">—</span><span class="unit">°C</span></div>
+  <div class="stat"><label>Máxima horária</label><span id="max" class="val">—</span><span class="unit">°C</span></div>
+ </div>
+ <div class="toolbar">
+  <div class="controls">
+   <div class="segments" role="group" aria-label="Período">
+    <button id="annual" data-period="365" aria-pressed="true">Ano</button>
+    <button data-period="30" aria-pressed="false">30 dias</button>
+    <button data-period="7" aria-pressed="false">7 dias</button>
+    <button data-period="1" aria-pressed="false">24 h</button>
+   </div>
+   <div class="daybox">
+    <button id="prev" class="arrow" aria-label="Período anterior" title="Período anterior" disabled>‹</button>
+    <label for="startDay">Dia</label><input id="startDay" type="number" min="1" max="365" value="1" step="1" disabled>
+    <button id="next" class="arrow" aria-label="Próximo período" title="Próximo período" disabled>›</button>
+   </div>
+  </div>
+  <select id="resolution" aria-label="Resolução temporal">
+   <option value="daily">Média diária</option><option value="hourly">Dados horários</option>
+  </select>
+ </div>
+ <div id="windowText">Dias 1–365 · 8.760 registros horários</div>
+ <div class="chart-shell"><div id="chart" role="img" aria-label="Série temporal interativa da temperatura da água e faixa de referência de 26 a 32 graus Celsius"></div><p id="error" role="alert"></p></div>
+ <div class="legend-row">
+   <div class="legend"><span class="key"><i class="key-line"></i>Água · temperatura média do tanque</span><span class="key"><i class="key-band"></i>Referência 26–32 °C</span></div>
+   <span class="hint">Arraste para ampliar · duplo clique para voltar</span>
+ </div>
+ <div class="comparison">
+  <span class="compare-label">Comparar com</span>
+  <label><input type="checkbox" id="stream"><i class="swatch" style="background:#5b9b80"></i>Córrego</label>
+  <label><input type="checkbox" id="air"><i class="swatch" style="background:#b88a5b"></i>Ar</label>
+  <span class="spacer"></span>
+  <div class="download"><button id="csv">CSV horário</button><button id="png">Exportar PNG</button></div>
+ </div>
+</section>
+<p class="foot">Os dias são do ciclo térmico sintético, não datas reais de cultivo. As estatísticas usam os registros horários do intervalo selecionado; as curvas diárias são médias das 24 horas. Faixa de referência: <a href="https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1167143/1/manual-2024-2edicao.pdf" target="_blank" rel="noopener">Embrapa, 2024</a>. Os limites não garantem condições adequadas de cultivo. Visualização com <a href="https://github.com/plotly/plotly.js" target="_blank" rel="noopener">Plotly.js</a> (MIT).</p>
+</main>
+<script id="data" type="application/json">@@DATA@@</script>
+@@LICENSE@@
+<script>
+(function(){
+"use strict";
+const D=JSON.parse(document.getElementById('data').textContent);
+const N=D.water.length,H=24,DAYS=N/H;
+const gd=document.getElementById('chart');
+const by=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const integer=new Intl.NumberFormat('pt-BR');
+let period=365,start=1,resolution='daily',selection=[1,366],ready=false,rendering=false,renderAgain=false,suppressRelayout=false;
+const palette={water:'#126a96',stream:'#5b9b80',air:'#b88a5b'};
+const names={water:'Água',stream:'Córrego',air:'Ar'};
+const daily={};const hx=Array.from({length:N},(_,i)=>1+i/24);
+const dx=Array.from({length:DAYS},(_,i)=>i+1.5);
+for(const key of ['water','stream','air']){
+ daily[key]=Array.from({length:DAYS},(_,day)=>D[key].slice(day*H,(day+1)*H).reduce((a,b)=>a+b,0)/H);
+}
+function rangeStats(range){
+ const lo=Math.max(0,Math.ceil((range[0]-1)*24-1e-8)),hi=Math.min(N,Math.ceil((range[1]-1)*24-1e-8));
+ return [Math.min(N-1,lo),Math.max(Math.min(N,hi),Math.min(N,lo+1))];
+}
+function dayLabel(x){
+ const i=Math.round((x-1)*24),d=Math.floor(i/24)+1,h=i%24;
+ return 'Dia '+d+' · '+String(h).padStart(2,'0')+'h';
+}
+function ticks(range){
+ const span=range[1]-range[0],v=[],t=[];
+ if(span<=2.1){
+  const step=span<=1.05?3:6;
+  for(let i=Math.ceil((range[0]-1)*24/step-1e-7)*step;i<=((range[1]-1)*24+1e-7);i+=step){
+   let d=Math.floor(i/24)+1,h=i%24;
+   if(d>DAYS)continue;
+   v.push(1+i/24);t.push(String(h).padStart(2,'0')+'h'+(h===0&&span>1.05?'<br>Dia '+d:''));
+  }
+ }else{
+  const step=span>150?60:span>60?30:span>25?5:span>10?3:1;
+  for(let i=Math.ceil(range[0]/step-1e-7)*step;i<=range[1]+1e-7;i+=step){if(i>DAYS)continue;v.push(i);t.push('Dia '+i)}
+  if(range[0]<=1&&range[1]>=1&&!v.includes(1)){v.unshift(1);t.unshift('Dia 1')}
+ }
+ return {tickmode:'array',tickvals:v,ticktext:t};
+}
+function selectedKeys(){return ['water',...(['stream','air'].filter(key=>by(key).checked))]}
+function stats(){
+ const [lo,hi]=rangeStats(selection),a=D.water.slice(lo,hi),sum=a.reduce((s,v)=>s+v,0);
+ by('min').textContent=fmt.format(Math.min(...a));by('mean').textContent=fmt.format(sum/a.length);by('max').textContent=fmt.format(Math.max(...a));
+ const d0=Math.floor(lo/24)+1,d1=Math.floor((hi-1)/24)+1;
+ const exactRange=(d0===d1)?'Dia '+d0+' · '+String(lo%24).padStart(2,'0')+'h–'+String((hi-1)%24).padStart(2,'0')+'h':'Dias '+d0+'–'+d1;
+ by('windowText').textContent=exactRange+' · '+integer.format(hi-lo)+' registros horários';
+}
+function updateButtons(){
+ document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.period)===period)));
+ const locked=period===365||period===0;
+ by('startDay').disabled=locked;by('startDay').value=start;by('startDay').max=period===0?DAYS:Math.max(1,DAYS-period+1);
+ by('prev').disabled=locked||start<=1;by('next').disabled=locked||start>=DAYS-period+1;
+ by('resolution').options[0].disabled=selection[1]-selection[0]<1;
+ by('resolution').value=resolution;
+}
+function plotRange(){
+ const [lo,hi]=rangeStats(selection),values=selectedKeys().flatMap(k=>D[k].slice(lo,hi));
+ const low=Math.min(26,...values),high=Math.max(32,...values);
+ const pad=Math.max(.65,(high-low)*.08);
+ return [Math.floor((low-pad)*2)/2,Math.ceil((high+pad)*2)/2];
+}
+function dataTraces(){
+ const hour=resolution==='hourly';
+ return selectedKeys().map(key=>{
+   const y=hour?D[key]:daily[key],x=hour?hx:dx;
+   return {type:'scatter',mode:'lines',name:names[key],x,y,
+           customdata:hour?hx.map(dayLabel):dx.map((_,i)=>'Dia '+(i+1)+' · média diária'),
+           line:{color:palette[key],width:key==='water'?2.8:1.7,dash:key==='water'?'solid':'dot'},
+           hovertemplate:'%{customdata}<br>'+names[key]+': %{y:.2f} °C<extra></extra>',connectgaps:false};
+ });
+}
+function shapes(){
+ return [
+  {type:'rect',xref:'paper',x0:0,x1:1,yref:'y',y0:26,y1:32,fillcolor:'#e6f4eb',line:{width:0},layer:'below'},
+  ...[26,32].map(y=>({type:'line',xref:'paper',x0:0,x1:1,yref:'y',y0:y,y1:y,line:{color:'#559673',width:1.1,dash:'dash'},layer:'below'}))
+ ];
+}
+function annotations(){
+ return [26,32].map(y=>({xref:'paper',x:1,yref:'y',y,xanchor:'left',xshift:5,text:y+' °C',font:{color:'#458364',size:11},showarrow:false}));
+}
+const config={responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:false,doubleClick:false,locale:'pt-BR'};
+function layout(){
+ return {autosize:true,paper_bgcolor:'#fff',plot_bgcolor:'#fff',font:{family:'-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif',color:'#607487',size:12},
+ margin:{t:selectedKeys().length>1?44:16,r:54,b:48,l:51},hovermode:'closest',hoverlabel:{bgcolor:'#20394b',bordercolor:'#20394b',font:{color:'#fff',size:12}},
+ showlegend:selectedKeys().length>1,legend:{orientation:'h',x:0,y:1.04,yanchor:'bottom',font:{size:11}},separators:',.',dragmode:'zoom',
+ xaxis:{range:selection.slice(),fixedrange:false,showgrid:false,showline:true,linecolor:'#dce5eb',ticks:'outside',ticklen:4,tickcolor:'#dce5eb',...ticks(selection),zeroline:false,title:{text:selection[1]-selection[0]<=2.1?'Hora do dia (ciclo térmico)':'Dia do ciclo térmico',font:{size:11},standoff:10}},
+ yaxis:{range:plotRange(),fixedrange:true,gridcolor:'#e7edf1',zeroline:false,title:{text:'Temperatura (°C)',font:{size:12},standoff:8}},
+ shapes:shapes(),annotations:annotations()};
+}
+async function render(){
+ if(rendering){renderAgain=true;return}
+ rendering=true;suppressRelayout=true;
+ try{
+  stats();updateButtons();
+  const traces=dataTraces(),l=layout();
+  if(!ready){await Plotly.newPlot(gd,traces,l,config);ready=true;installEvents()}
+  else await Plotly.react(gd,traces,l,config);
+ }catch(e){by('error').style.display='block';by('error').textContent='Não foi possível carregar o gráfico. '+e.message;console.error(e)}
+ finally{rendering=false;suppressRelayout=false;if(renderAgain){renderAgain=false;render()}}
+}
+function installEvents(){
+ gd.on('plotly_relayout',function(e){
+  if(suppressRelayout)return;
+  let r=e['xaxis.range']||((e['xaxis.range[0]']!==undefined&&e['xaxis.range[1]']!==undefined)?[e['xaxis.range[0]'],e['xaxis.range[1]']]:null);
+  if(e['xaxis.autorange']){choosePeriod(365);return}
+  if(!r)return;
+  r=[Math.max(1,+r[0]),Math.min(366,+r[1])];
+  if(r[1]-r[0]<1/24){r[1]=Math.min(366,r[0]+1/24);r[0]=Math.max(1,r[1]-1/24)}
+  if(r[1]<=r[0]){choosePeriod(365);return}
+  selection=r;
+  const span=r[1]-r[0];
+  period=0;start=Math.min(365,Math.max(1,Math.floor(r[0])));
+  if(span<=31)resolution='hourly';
+  stats();updateButtons();
+  render();
+ });
+ gd.on('plotly_doubleclick',function(){choosePeriod(365);return false});
+ gd.addEventListener('dblclick',function(){choosePeriod(365)});
+}
+function choosePeriod(n,newstart){
+ const anchor=newstart===undefined?Math.floor(selection[0]):Math.round(Number(newstart));
+ period=n;
+ start=n===365?1:Math.max(1,Math.min(DAYS-n+1,Number.isFinite(anchor)?anchor:1));
+ selection=[start,start+n];resolution=n===365?'daily':'hourly';
+ render();
+}
+document.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>choosePeriod(Number(b.dataset.period))));
+by('startDay').addEventListener('change',()=>choosePeriod(period||1,by('startDay').value));
+by('prev').addEventListener('click',()=>choosePeriod(period,start-period));
+by('next').addEventListener('click',()=>choosePeriod(period,start+period));
+by('resolution').addEventListener('change',e=>{resolution=e.target.value;render()});
+for(const k of ['stream','air'])by(k).addEventListener('change',render);
+by('csv').addEventListener('click',()=>{
+ const [lo,hi]=rangeStats(selection),out=['dia_ciclo;hora;data_sintetica;temperatura_agua_C;temperatura_corrego_C;temperatura_ar_C'];
+ for(let i=lo;i<hi;i++)out.push([Math.floor(i/24)+1,String(i%24).padStart(2,'0')+':00',D.timestamps[i],D.water[i],D.stream[i],D.air[i]].map(x=>typeof x==='number'?String(x).replace('.',','):x).join(';'));
+ const blob=new Blob(['\ufeff'+out.join('\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Fish_temperatura_dias_'+(Math.floor(lo/24)+1)+'-'+(Math.floor((hi-1)/24)+1)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+by('png').addEventListener('click',async()=>{
+ if(!ready)return;
+ try{await Plotly.downloadImage(gd,{format:'png',filename:'Fish_temperatura_interativa',scale:2})}catch(e){console.error(e)}
+});
+if(typeof Plotly==='undefined'){by('error').style.display='block';by('error').textContent='A biblioteca Plotly.js não foi carregada. Abra o arquivo HTML offline ou verifique a internet.';return}
+render();
+})();
+</script>
+</body>
+</html>

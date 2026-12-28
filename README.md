@@ -92,3 +92,10 @@ Os tanques reais que o Fish Digital Twin deve representar são impermeabilizados
 - Preservar o balanço de CO₂ do pH V1, inclusive a possibilidade de transferência gasosa mecânica e natural. A aeração pode remover CO₂ quando há excesso em relação ao equilíbrio atmosférico, mas sua eficiência não é necessariamente igual à de O₂. O coeficiente mecânico de CO₂ permanece uma aproximação sujeita a análise de sensibilidade e calibração; não presumir degaseificação garantida ou calibrá-lo para obter pH desejado.
 
 Referências para as limitações: https://ask.ifas.ufl.edu/publication/FA002 (chuva/nebulosidade e OD); https://pubs.usgs.gov/publication/70043555 (transferência de CO₂ dependente do tipo de aerador). Premissas aprovadas para limitar o escopo da simulação nominal; não modificam os códigos ou resultados atuais e não dispensam validação em condições reais.
+
+## Visualização interativa — temperatura
+
+- [Gráfico interativo (HTML)](outputs/temperatura/interativo/index.html): baixe e abra no navegador (a versão do repositório requer internet para carregar Plotly.js).
+- [Documentação e regeneração](visualizacao/README.md).
+- Média diária, zoom, períodos, dados horários, faixa de referência de 26–32 °C e exportação CSV/PNG. A fonte continua sendo `resultados_digital_twin.csv`, sem recalcular o modelo e sem exibir perfis por profundidade não validados.
+- Dia 1 corresponde a 31/12/2028, início do ciclo térmico sintético existente no CSV; não representa a data atual nem uma data real de cultivo.
