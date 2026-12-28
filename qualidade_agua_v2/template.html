@@ -1,0 +1,169 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fish · Qualidade da água</title><style>
+:root{color-scheme:light;--bg:#f4f7f9;--panel:#fff;--ink:#172d40;--muted:#607487;--line:#dce5eb;--blue:#29764f;--blue-soft:#e9f4ed;--green:#458364;--green-soft:#e6f4eb;--amber:#9a651c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1220px;margin:0 auto;padding:32px 32px 22px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.brand{font-size:12px;letter-spacing:.08em;font-weight:650;color:var(--blue);text-transform:uppercase;margin-bottom:4px}
+h1{font-size:clamp(25px,3.8vw,35px);line-height:1.16;font-weight:620;letter-spacing:-.03em;margin:0 0 7px}
+.subtitle{margin:0;color:var(--muted);font-size:13px}
+.status{background:#fff7e9;color:#875910;border:1px solid #efdfbe;border-radius:20px;padding:5px 11px;font-size:12px;white-space:nowrap;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 14px #18394a07;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:17px 24px;border-bottom:1px solid var(--line);gap:20px}
+.stat:not(:first-child){border-left:1px solid var(--line);padding-left:23px}
+.stat label{color:var(--muted);font-size:12px;display:block;margin:0 0 3px}
+.val{font-variant-numeric:tabular-nums;font-size:clamp(24px,3.1vw,33px);font-weight:620;line-height:1.2;letter-spacing:-.04em}
+.unit{font-size:15px;letter-spacing:0;font-weight:500;color:var(--muted);margin-left:3px}
+.toolbar{padding:15px 24px 6px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.segments{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px;background:#f8fafb}
+button,select,input{font:inherit}
+button,select,input[type="number"]{border:1px solid var(--line);background:white;border-radius:7px;color:var(--ink);min-height:34px;padding:6px 10px}
+button{cursor:pointer;transition:background .12s,border .12s;white-space:nowrap}
+button:hover:not(:disabled){background:var(--blue-soft)}
+button[aria-pressed="true"]{color:var(--blue);background:var(--blue-soft);font-weight:650;border-color:#cddfe9}
+.segments button{min-height:30px;border:1px solid transparent;background:transparent;padding:4px 11px;border-radius:5px;color:var(--muted)}
+.segments button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 3px #18394a13;border-color:#dde7ed}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #0b82b7;outline-offset:3px}
+button:disabled,input:disabled{opacity:.42;cursor:not-allowed}
+.daybox{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}
+.daybox input{width:63px;font-variant-numeric:tabular-nums;font-size:13px;padding:5px 7px}
+.arrow{font-size:16px;padding:3px 9px;min-width:32px}
+#windowText{font-size:12px;color:var(--muted);padding:0 24px;margin-top:1px}
+.chart-shell{position:relative;padding:0 12px}
+#chart{width:100%;height:clamp(390px,56vh,590px)}
+.legend-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:0 24px 13px;color:var(--muted);font-size:12px}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:15px}
+.key{display:inline-flex;align-items:center;gap:6px}
+.key-line{width:19px;height:3px;background:var(--blue);border-radius:3px}
+.key-band{width:15px;height:11px;background:var(--green-soft);border:1px solid #b5d3c0;border-radius:3px}
+.comparison{border-top:1px solid var(--line);display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:13px 24px}
+.comparison .compare-label{color:var(--muted);font-size:12px}
+.comparison label{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:var(--ink)}
+.comparison input{accent-color:var(--blue);width:15px;height:15px;margin:0}
+.swatch{width:15px;height:3px;border-radius:2px;display:inline-block}
+.spacer{flex:1}
+.download{display:flex;gap:7px;align-items:center}
+.download button{font-size:12px;min-height:31px;padding:4px 9px}
+.foot{font-size:11.5px;color:var(--muted);line-height:1.55;padding:12px 2px 0}
+.foot a{color:var(--blue);text-underline-offset:2px}
+#error{color:#8f2f25;background:#fff0eb;padding:14px;display:none}
+#chart .modebar{top:0!important}
+@media(max-width:720px){
+ main{padding:17px 12px 16px}
+ header{gap:7px;flex-wrap:wrap;margin-bottom:14px}
+ .status{margin-top:0;font-size:10px;padding:4px 8px}
+ .stats{padding:13px 13px;gap:10px}
+ .stat:not(:first-child){padding-left:10px}
+ .stat label{font-size:10px}
+ .unit{font-size:12px}
+ .toolbar{padding:12px 12px 4px;gap:9px}
+ .controls{gap:7px}
+ .segments button{padding:4px 8px;font-size:12px}
+ #windowText{padding:0 13px}
+ .chart-shell{padding:0 1px}
+ #chart{height:390px}
+ .legend-row{padding:0 13px 11px;gap:6px}
+ .legend{gap:10px;font-size:11px}
+ .hint{display:none}
+ .comparison{padding:11px 13px;gap:11px}
+ .comparison .compare-label{display:none}
+ .spacer{display:none}
+ .download{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.daybox input[type=date]{min-height:34px;border:1px solid var(--line);border-radius:7px;padding:4px 7px;background:white;color:var(--ink);font:inherit;width:128px}
+.key-warning{width:18px;border-top:2px dashed #b87d2e}.key-critical{width:18px;border-top:2px dashed #bd5050}
+.key-night{width:14px;height:11px;background:#e8edf3;border:1px solid #d5dde5;border-radius:3px}
+#chart.tall{height:clamp(470px,67vh,680px)} .alert-status{margin:0;padding:0 24px 12px;color:var(--muted);font-size:12px}
+#nightKey[hidden],#bandKey[hidden]{display:none}
+@media(max-width:720px){.daybox input[type=date]{width:118px}#chart.tall{height:470px}.alert-status{padding:0 13px 10px}.segments button{padding:4px 7px}}
+
+.metric-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:13px 24px 0}.metric-row select{max-width:100%}.metric-row label{color:var(--muted);font-size:12px}.metric-row .compare{font-size:12px;display:flex;align-items:center;gap:5px}.metric-row input{accent-color:var(--blue)}#note{padding:0 24px 13px;color:var(--muted);font-size:12px}.metric-row select{font-size:13px}@media(max-width:720px){.metric-row{padding:10px 12px 0}.metric-row select{max-width:100%}#note{padding:0 13px 10px}}</style>@@PLOTLY@@</head>
+<body><main><header><div><div class="brand">Fish · Digital Twin</div><h1>Qualidade da água</h1><p class="subtitle" id="subtitle">Carregando simulação integrada…</p></div><div class="status">Simulação não validada</div></header>
+<section class="card">
+<div class="stats"><div class="stat"><label>Mínimo</label><span id="min" class="val">—</span><span class="unit" id="u1"></span></div><div class="stat"><label>Média do período</label><span id="mean" class="val">—</span><span class="unit" id="u2"></span></div><div class="stat"><label>Máximo</label><span id="max" class="val">—</span><span class="unit" id="u3"></span></div></div>
+<div class="metric-row"><label for="metric">Variável</label><select id="metric"></select><label for="scenario">Cenário</label><select id="scenario"></select><label class="compare"><input id="compare" type="checkbox">Comparar pH V1</label></div>
+<div class="toolbar"><div class="controls"><div class="segments" role="group" aria-label="Período"><button data-period="all" aria-pressed="true">Ciclo</button><button data-period="30">30 dias</button><button data-period="7">7 dias</button><button data-period="1">24 h</button></div><div class="daybox"><button id="prev" class="arrow" aria-label="Anterior">‹</button><label for="startDate">Data</label><input id="startDate" type="date"><button id="next" class="arrow" aria-label="Próximo">›</button></div></div><select id="resolution" aria-label="Resolução"><option value="daily">Média diária</option><option value="quarter">A cada 15 min</option></select></div>
+<div id="windowText"></div><div class="chart-shell"><div id="chart" role="img" aria-label="Série temporal simulada"></div><p id="error" role="alert"></p></div><div id="note"></div>
+<div class="comparison"><span class="compare-label">Arraste para ampliar · duplo clique para voltar</span><span class="spacer"></span><div class="download"><button id="csv">CSV do período</button><button id="png">Exportar PNG</button></div></div>
+</section>
+<p class="foot">Simulação acoplada N–OD–pH–fitoplâncton. Dia 1 é a data sintética indicada, não hoje. Linhas de referência são critérios de triagem herdados, não garantias de sobrevivência. NH₃, NH₄⁺ e NO₂⁻ em massa da espécie; TAN e NO₃-N em massa de N. Detalhe de 15 minutos no cenário principal; todos os cenários disponíveis no ciclo diário e nos dados completos gerados pelo código. Valores no gráfico arredondados; OD usa extremos do intervalo, pH inclui seu início e fim. Sem modelo de mortalidade. <a href="https://github.com/plotly/plotly.js" target="_blank" rel="noopener">Plotly.js</a> (MIT).</p></main>
+<script id="data" type="text/plain">@@DATA@@</script><script id="dense" type="text/plain">@@DENSE@@</script>@@LICENSE@@
+<script>
+(async function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const metadata={
+nh3:["Amônia não ionizada · NH₃","mg NH₃/L","#a96c24","Forma não ionizada; referência de 0,05 mg NH₃/L."],
+tan:["Nitrogênio amoniacal total · TAN","mg N/L","#a96c24","Referência variável calculada pelo pH e temperatura de fim de intervalo. No ciclo diário, linha = média diária da referência."],
+nh4:["Amônio · NH₄⁺","mg NH₄⁺/L","#a96c24","Forma ionizada. Sem limite próprio adotado; interpretar junto a TAN e NH₃."],
+no2:["Nitrito · NO₂⁻","mg NO₂⁻/L","#a96c24","Triagem de 0,50 mg NO₂⁻/L; toxicidade também depende do cloreto."],
+no3:["Nitrato · NO₃-N","mg N/L","#a96c24","Triagem de 10 mg N/L ≈ 44,3 mg NO₃⁻/L. Não confundir as unidades."],
+ph:["pH","pH","#805db0","Faixa de triagem herdada: 6,5–8,0; não é critério universal."],
+od:["Oxigênio dissolvido","mg O₂/L","#287fa2","Referências de alerta 5 e crítica 3 mg O₂/L. Extremos incluem início e fim do intervalo."],
+co2:["CO₂ livre","mg CO₂/L","#607d8b","CO₂ livre calculado pelo equilíbrio carbonato; sem limite validado."],
+alk:["Alcalinidade","mg CaCO₃/L","#607d8b","Capacidade tampão; sem limite adotado nesta versão."],
+dic:["Carbono inorgânico dissolvido · DIC","mg C/L","#607d8b","CO₂, bicarbonato e carbonato, expressos em massa de carbono."],
+chl:["Clorofila-a","µg/L","#29764f","Estimativa do modelo, não leitura de sonda; sem limite universal."],
+biomass:["Fitoplâncton · carbono","mg C/L","#29764f","Estimativa de biomassa algal em carbono."],
+temp:["Temperatura da água","°C","#b45d41","Temperatura de fim do intervalo; referência térmica anterior de 26–32 °C."],
+fraction:["Fração não ionizada da amônia","% do TAN","#a96c24","Fração do nitrogênio amoniacal presente como NH₃."],
+aer:["Aeradores ligados","unid.","#287fa2","Média diária de unidades ligadas ou contagem por intervalo; capacidade 26 unidades."]
+};
+async function unzip(id){const bytes=Uint8Array.from(atob($(id).textContent.trim()),c=>c.charCodeAt(0));return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
+let D, dense={}; const dayms=86400000, stepms=900000; let period='all',offset=0;
+const fmt=(x,m)=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:m==='nh3'?4: m==='ph'?3:2});
+const iso=(x)=>new Date(x).toISOString().slice(0,10);
+function local(x){return new Date(x).toLocaleDateString('pt-BR',{timeZone:'UTC'});}
+function line(x,y,name,color,dash='solid',w=2){return {x,y,name,type:'scatter',mode:x.length===1?'markers':'lines',line:{color,dash,width:w},hovertemplate:'%{y:.4g}<extra>%{fullData.name}</extra>'};}
+function download(name,content){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+try{
+D=JSON.parse(new TextDecoder().decode(await unzip('data')));
+const raw=new DataView(await unzip('dense'));if(raw.byteLength!==D.n*D.dense_keys.length*4)throw Error('Série incompleta');
+for(let j=0;j<D.dense_keys.length;j++){let k=D.dense_keys[j],scale=D.scale[k]??(k==='ph_start'?D.scale.ph:D.scale.od),a=new Float64Array(D.n),v=0;for(let i=0;i<D.n;i++){v+=raw.getInt32((j*D.n+i)*4,true);a[i]=v/scale;}dense[k]=a;}
+const start=Date.parse(D.start+'T00:00:00Z'),dates=Array.from({length:D.days},(_,i)=>iso(start+i*dayms));
+Object.entries(metadata).forEach(([k,v])=>$('metric').add(new Option(v[0],k)));
+Object.entries(D.scenarios).forEach(([k,v])=>$('scenario').add(new Option(v.label,k)));
+$('scenario').value='luz_media';$('metric').value='nh3';
+$('subtitle').textContent=D.days+' dias · dia 1 = '+local(start)+' · 72.000 tilápias · 4.800 m³';
+$('startDate').min=dates[0];$('startDate').max=dates.at(-1);$('startDate').value=dates[0];
+let current=null;
+function render(){
+ const m=$('metric').value,k=$('scenario').value,M=metadata[m],N=period==='all'?D.days:Number(period);offset=Math.max(0,Math.min(offset,D.days-N));
+ const end=offset+N,s=D.scenarios[k],isMain=k==='luz_media', canCompare=k!=='referencia_ph';
+ $('resolution').disabled=!isMain||period==='all'; if(!isMain||period==='all')$('resolution').value='daily';
+ $('compare').disabled=!canCompare||$('resolution').value==='quarter'; if($('compare').disabled)$('compare').checked=false;
+ const q=$('resolution').value==='quarter',a=offset*96,b=end*96;
+ const daily=s.daily[m],x=q?Array.from({length:b-a},(_,i)=>new Date(start+(a+i+1)*stepms).toISOString().replace('T',' ').slice(0,16)):dates.slice(offset,end);
+ const y=q?Array.from(dense[m].slice(a,b)):daily.mean.slice(offset,end);
+ let lo=q?y:daily.min.slice(offset,end),hi=q?y:daily.max.slice(offset,end);
+ if(q&&m==='od'){lo=Array.from(dense.od_min.slice(a,b));hi=Array.from(dense.od_max.slice(a,b));}
+ if(q&&m==='ph'){lo=y.map((v,i)=>Math.min(v,dense.ph_start[a+i]));hi=y.map((v,i)=>Math.max(v,dense.ph_start[a+i]));}
+ const unit=M[1];['u1','u2','u3'].forEach(id=>$(id).textContent=unit);
+ $('min').textContent=fmt(Math.min(...lo),m);$('max').textContent=fmt(Math.max(...hi),m);$('mean').textContent=fmt(y.reduce((a,b)=>a+b,0)/y.length,m);
+ $('startDate').value=dates[offset];$('startDate').disabled=period==='all';$('prev').disabled=offset===0||period==='all';$('next').disabled=end>=D.days||period==='all';
+ $('windowText').textContent='Dia '+(offset+1)+'–'+end+' · '+local(start+offset*dayms)+' a '+local(start+(end-1)*dayms)+' · '+(q?'valores ao fim de cada intervalo':'média diária e faixa mín.–máx.');
+ const traces=[];
+ if(!q){traces.push({...line(x,lo,'Mínimo diário',M[2]),line:{width:0},showlegend:false,hoverinfo:'skip'});traces.push({...line(x,hi,'Faixa mín.–máx.',M[2]),line:{width:0},fill:'tonexty',fillcolor:M[2]+'20',hoverinfo:'skip'});}
+ traces.push(line(x,y,q?'Simulação · 15 min':'Média diária',M[2]));
+ if($('compare').checked){traces.push(line(x,D.scenarios.referencia_ph.daily[m].mean.slice(offset,end),'Referência pH V1','#8c9dad','dot',1.8));}
+ const refs=m==='tan'?[q?Array.from(dense.tan_ref.slice(a,b)):s.daily.tan_ref.mean.slice(offset,end)]: (D.limits[m]|| (m==='aer'?[26]:[])).map(v=>x.map(()=>v));
+ refs.forEach((v,i)=>traces.push(line(x,v,m==='tan'?'Referência TAN variável':m==='od'?(i?'Crítica 3':'Alerta 5'):m==='ph'?(i?'Superior 8,0':'Inferior 6,5'):m==='aer'?'Capacidade 26':m==='temp'?(i?'Superior 32 °C':'Inferior 26 °C'):'Referência de triagem',i?'#bd5050':'#b87d2e','dash',1.6)));
+ let note=M[3]; if(daily.alert){let hours=daily.alert.slice(offset,end).reduce((a,b)=>a+b,0);note+=' | '+fmt(hours,m)+' h em intervalos sinalizados no período (amostragem de 15 min).';}
+ if(!isMain)note+=' Detalhe de 15 min disponível no conjunto de dados.';
+ $('note').textContent=note;
+ Plotly.react('chart',traces,{margin:{l:65,r:24,t:18,b:56},paper_bgcolor:'#fff',plot_bgcolor:'#fff',font:{family:'Arial, sans-serif',color:'#607487',size:12},hovermode:'x unified',legend:{orientation:'h',y:1.04,x:0},xaxis:{type:'date',gridcolor:'#edf1f3',tickformat:q?'%d/%m %H:%M':'%d/%m/%y',hoverformat:'%d/%m/%Y %H:%M',range:q?[new Date(start+a*stepms).toISOString(),new Date(start+b*stepms).toISOString()]:undefined},yaxis:{title:unit,gridcolor:'#edf1f3',rangemode:m==='ph'?'normal':'tozero'},showlegend:true},{responsive:true,displaylogo:false,modeBarButtonsToRemove:['select2d','lasso2d']});
+ current={x,y,lo,hi,refs,m,k};
+}
+document.querySelectorAll('[data-period]').forEach(btn=>btn.addEventListener('click',()=>{period=btn.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));if(period==='all')offset=0;$('resolution').value=period==='1'?'quarter':'daily';render();}));
+$('startDate').addEventListener('change',()=>{offset=Math.round((Date.parse($('startDate').value)-start)/dayms);if(!Number.isFinite(offset))offset=0;render();});
+$('prev').addEventListener('click',()=>{offset-=Number(period);render();});$('next').addEventListener('click',()=>{offset+=Number(period);render();});
+['metric','scenario','resolution','compare'].forEach(id=>$(id).addEventListener('change',render));
+$('csv').addEventListener('click',()=>{let {x,y,lo,hi,refs,m,k}=current;let rows=['data;'+m+';min;max'+refs.map((_,i)=>';referencia_'+(i+1)).join('')];for(let i=0;i<x.length;i++)rows.push([x[i],y[i],lo[i],hi[i],...refs.map(v=>v[i])].join(';').replace(/(?<=\d)\.(?=\d)/g,','));download('Fish_'+k+'_'+m+'.csv',rows.join('\n'));});
+$('png').addEventListener('click',()=>Plotly.downloadImage('chart',{format:'png',filename:'Fish_'+current.m,width:1400,height:800}));
+render();
+}catch(e){$('error').style.display='block';$('error').textContent='Não foi possível carregar o gráfico. Use um navegador moderno com suporte a gzip e Plotly. '+e.message;console.error(e);}
+})();
+</script></body></html>
